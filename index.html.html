@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Segoe UI,Arial,sans-serif;
+background:linear-gradient(135deg,#5b2cff,#00b4d8);
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+.card{
+background:rgba(255,255,255,.12);
+backdrop-filter:blur(10px);
+padding:25px;
+border-radius:20px;
+text-align:center;
+color:white;
+box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+h1{margin:0 0 15px;font-size:34px}
+.score{
+display:flex;
+justify-content:space-between;
+gap:12px;
+margin-bottom:15px;
+}
+.box{
+flex:1;
+background:rgba(255,255,255,.18);
+padding:10px;
+border-radius:12px;
+}
+.box b{display:block;font-size:26px;margin-top:5px}
+#status{margin:15px 0;font-size:20px;font-weight:bold;color:#ffe66d}
+.board{display:grid;grid-template-columns:repeat(3,100px);gap:8px}
+.cell{
+width:100px;height:100px;border:none;border-radius:14px;
+background:#ffffff22;color:white;font-size:42px;font-weight:bold;
+cursor:pointer;transition:.2s;
+}
+.cell:hover{transform:scale(1.05);background:#ffffff44}
+.win{background:#2ecc71!important}
+button{
+margin-top:18px;padding:12px 28px;border:none;border-radius:10px;
+background:#ff7b00;color:white;font-size:18px;font-weight:bold;cursor:pointer;
+}
+button:hover{background:#ff9100}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>🎮 TIC TAC TOE</h1>
+
+<div class="score">
+<div class="box">😊 You<b id="pScore">0</b></div>
+<div class="box">🤖 AI<b id="aScore">0</b></div>
+<div class="box">🤝 Draw<b id="dScore">0</b></div>
+</div>
+
+<div id="status">😊 Your Turn</div>
+
+<div class="board" id="board"></div>
+
+<button onclick="resetGame()">New Game</button>
+</div>
+
+<script>
+let board=["","","","","","","","",""];
+let over=false;
+let p=0,a=0,d=0;
+const boardDiv=document.getElementById("board");
+const status=document.getElementById("status");
+
+for(let i=0;i<9;i++){
+ const b=document.createElement("button");
+ b.className="cell";
+ b.onclick=()=>player(i);
+ boardDiv.appendChild(b);
+}
+
+function evaluate(b){
+const w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+for(const c of w){
+let[x,y,z]=c;
+if(b[x]&&b[x]===b[y]&&b[y]===b[z]) return b[x]=="X"?10:-10;
+}
+return 0;
+}
+function moves(){return board.includes("");}
+function line(){
+const w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+for(const c of w){
+let[x,y,z]=c;
+if(board[x]&&board[x]===board[y]&&board[y]===board[z]) return c;
+}
+return null;
+}
+function mini(max,depth){
+let s=evaluate(board);
+if(s==10)return s-depth;
+if(s==-10)return s+depth;
+if(!moves())return 0;
+if(max){
+let best=-999;
+for(let i=0;i<9;i++)if(board[i]==""){board[i]="X";best=Math.max(best,mini(false,depth+1));board[i]="";}
+return best;
+}else{
+let best=999;
+for(let i=0;i<9;i++)if(board[i]==""){board[i]="O";best=Math.min(best,mini(true,depth+1));board[i]="";}
+return best;
+}
+}
+function render(){
+document.querySelectorAll(".cell").forEach((c,i)=>c.textContent=board[i]);
+}
+function updateScore(){
+pScore.textContent=p;
+aScore.textContent=a;
+dScore.textContent=d;
+}
+function highlight(){
+const l=line();
+if(!l)return;
+const cells=document.querySelectorAll(".cell");
+l.forEach(i=>cells[i].classList.add("win"));
+}
+function check(){
+let s=evaluate(board);
+if(s==10){
+p++;updateScore();highlight();status.textContent="🎉 You Win!";status.style.color="#7CFC00";over=true;return true;}
+if(s==-10){
+a++;updateScore();highlight();status.textContent="🤖 AI Wins!";status.style.color="#ff8080";over=true;return true;}
+if(!moves()){
+d++;updateScore();status.textContent="🤝 It's a Draw!";status.style.color="#ffd93d";over=true;return true;}
+return false;
+}
+function player(i){
+if(over||board[i]!="")return;
+board[i]="X";render();
+if(check())return;
+status.textContent="🤖 AI Thinking...";
+status.style.color="#fff";
+setTimeout(ai,500);
+}
+function ai(){
+let best=999,move=-1;
+for(let i=0;i<9;i++)if(board[i]==""){
+board[i]="O";
+let v=mini(true,0);
+board[i]="";
+if(v<best){best=v;move=i;}
+}
+if(move!=-1)board[move]="O";
+render();
+if(!check()){
+status.textContent="😊 Your Turn";
+status.style.color="#ffe66d";
+}
+}
+function resetGame(){
+board=["","","","","","","","",""];
+over=false;
+status.textContent="😊 Your Turn";
+status.style.color="#ffe66d";
+document.querySelectorAll(".cell").forEach(c=>{
+c.textContent="";
+c.classList.remove("win");
+});
+}
+</script>
+</body>
+</html>
